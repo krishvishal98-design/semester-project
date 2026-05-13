@@ -8,12 +8,14 @@ const router = express.Router();
 // Send Invitation
 router.post('/invite', protect, async (req, res) => {
   const { receiverId, projectId } = req.body;
-  const senderId = req.user.id;
+  const senderId = req.user._id;
 
   try {
     // Check if invitation already exists
     const existing = await Invitation.findOne({
-      where: { senderId, receiverId, status: 'pending' }
+      senderId,
+      receiverId,
+      status: 'pending'
     });
 
     if (existing) {
@@ -27,10 +29,10 @@ router.post('/invite', protect, async (req, res) => {
       status: 'pending'
     });
 
-    // Optional: Send Email notification here as well
-    const receiver = await User.findByPk(receiverId);
+    // Optional: Email Notification logic
+    const receiver = await User.findById(receiverId);
     if (receiver && process.env.EMAIL_PASS) {
-      // (Email sending logic could go here)
+      // (Email sending logic)
     }
 
     res.json({ success: true, invitation });
@@ -43,15 +45,24 @@ router.post('/invite', protect, async (req, res) => {
 // Get My Invitations
 router.get('/invitations', protect, async (req, res) => {
   try {
-    const invitations = await Invitation.findAll({
-      where: { receiverId: req.user.id, status: 'pending' },
-      include: [
-        { model: User, as: 'sender', attributes: ['name', 'username'] },
-        { model: Project, attributes: ['name'] }
-      ]
-    });
-    res.json(invitations);
+    const invitations = await Invitation.find({
+      receiverId: req.user._id,
+      status: 'pending'
+    })
+    .populate('senderId', 'name username')
+    .populate('projectId', 'name');
+
+    // Format for frontend expectations
+    const formatted = invitations.map(inv => ({
+      id: inv._id,
+      sender: inv.senderId,
+      project: inv.projectId,
+      status: inv.status
+    }));
+
+    res.json(formatted);
   } catch (error) {
+    console.error('Fetch Invitations Error:', error);
     res.status(500).json({ message: 'Failed to fetch invitations' });
   }
 });
@@ -59,16 +70,13 @@ router.get('/invitations', protect, async (req, res) => {
 // Accept Invitation
 router.post('/invitations/:id/accept', protect, async (req, res) => {
   try {
-    const invitation = await Invitation.findByPk(req.params.id);
-    if (!invitation || invitation.receiverId !== req.user.id) {
+    const invitation = await Invitation.findById(req.params.id);
+    if (!invitation || invitation.receiverId.toString() !== req.user._id.toString()) {
       return res.status(404).json({ message: 'Invitation not found' });
     }
 
     invitation.status = 'accepted';
     await invitation.save();
-
-    // Here you would typically add the user to the project's team members
-    // For this demo, we'll just mark it as accepted
 
     res.json({ success: true, message: 'Invitation accepted' });
   } catch (error) {
@@ -79,8 +87,8 @@ router.post('/invitations/:id/accept', protect, async (req, res) => {
 // Decline Invitation
 router.post('/invitations/:id/decline', protect, async (req, res) => {
   try {
-    const invitation = await Invitation.findByPk(req.params.id);
-    if (!invitation || invitation.receiverId !== req.user.id) {
+    const invitation = await Invitation.findById(req.params.id);
+    if (!invitation || invitation.receiverId.toString() !== req.user._id.toString()) {
       return res.status(404).json({ message: 'Invitation not found' });
     }
 

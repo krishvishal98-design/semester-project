@@ -1,23 +1,14 @@
 import express from 'express';
-import mongoose from 'mongoose';
-import Project from '../models/Project.js';
+import { Project } from '../db.js';
 import { protect } from '../middleware/auth.js';
-import { demoProjects, syncDemoDB } from '../dataStore.js';
 
 const router = express.Router();
 
 // @route   GET /api/projects
 router.get('/', protect, async (req, res) => {
-  const isDBConnected = mongoose.connection.readyState === 1;
-
   try {
-    if (isDBConnected) {
-      const projects = await Project.find({ user: req.user._id }).sort({ createdAt: -1 });
-      res.json(projects);
-    } else {
-      const userProjects = demoProjects.filter(p => p.user === req.user._id);
-      res.json(userProjects);
-    }
+    const projects = await Project.find({ ownerId: req.user._id }).sort({ createdAt: -1 });
+    res.json(projects);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -25,31 +16,19 @@ router.get('/', protect, async (req, res) => {
 
 // @route   POST /api/projects
 router.post('/', protect, async (req, res) => {
-  const { name, description, status, deadline } = req.body;
-  const isDBConnected = mongoose.connection.readyState === 1;
+  const { name, description, status } = req.body;
 
   try {
-    if (isDBConnected) {
-      const project = await Project.create({
-        name, description, status, deadline,
-        user: req.user._id
-      });
-      res.status(201).json(project);
-    } else {
-      const newProject = {
-        _id: `proj_${Date.now()}`,
-        name, description, status, deadline,
-        user: req.user._id,
-        createdAt: new Date()
-      };
-      demoProjects.push(newProject);
-      syncDemoDB();
-      res.status(201).json(newProject);
-    }
+    const project = await Project.create({
+      name, 
+      description, 
+      status,
+      ownerId: req.user._id
+    });
+    res.status(201).json(project);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
 export default router;
-

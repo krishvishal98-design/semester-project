@@ -19,13 +19,13 @@ router.post('/signup', async (req, res) => {
 
   try {
     // Check if email exists
-    const existingEmail = await User.findOne({ where: { email } });
+    const existingEmail = await User.findOne({ email });
     if (existingEmail) {
       return res.status(400).json({ message: 'User already exists with this email' });
     }
 
     // Check if username exists
-    const existingUsername = await User.findOne({ where: { username } });
+    const existingUsername = await User.findOne({ username });
     if (existingUsername) {
       return res.status(400).json({ message: 'Username already in use' });
     }
@@ -40,11 +40,11 @@ router.post('/signup', async (req, res) => {
     });
 
     res.status(201).json({
-      _id: user.id,
+      _id: user._id,
       name: user.name,
       username: user.username,
       email: user.email,
-      token: generateToken(user.id)
+      token: generateToken(user._id)
     });
   } catch (error) {
     console.error('❌ Signup Error:', error);
@@ -57,15 +57,15 @@ router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ email });
     
     if (user && (await bcrypt.compare(password, user.password))) {
       res.json({
-        _id: user.id,
+        _id: user._id,
         name: user.name,
         username: user.username,
         email: user.email,
-        token: generateToken(user.id)
+        token: generateToken(user._id)
       });
     } else {
       res.status(401).json({ message: 'Invalid email or password' });
@@ -79,7 +79,7 @@ router.post('/login', async (req, res) => {
 // @route   GET /api/auth/check-username/:username
 router.get('/check-username/:username', async (req, res) => {
   try {
-    const user = await User.findOne({ where: { username: req.params.username } });
+    const user = await User.findOne({ username: req.params.username });
     res.json({ available: !user });
   } catch (error) {
     res.status(500).json({ message: 'Error checking username' });
@@ -88,20 +88,18 @@ router.get('/check-username/:username', async (req, res) => {
 
 // Search users by username (for invites)
 router.get('/search/:username', async (req, res) => {
-  const { Op } = (await import('sequelize')).default;
-  const searchTerm = req.params.username.toLowerCase();
+  const searchTerm = req.params.username;
   
   try {
-    const users = await User.findAll({
-      where: {
-        [Op.or]: [
-          { username: { [Op.like]: `%${searchTerm}%` } },
-          { name: { [Op.like]: `%${searchTerm}%` } }
-        ]
-      },
-      attributes: ['id', 'name', 'username'],
-      limit: 10
-    });
+    const users = await User.find({
+      $or: [
+        { username: { $regex: searchTerm, $options: 'i' } },
+        { name: { $regex: searchTerm, $options: 'i' } }
+      ]
+    })
+    .select('name username')
+    .limit(10);
+    
     res.json(users);
   } catch (error) {
     console.error('Search error:', error);

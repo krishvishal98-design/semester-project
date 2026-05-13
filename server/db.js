@@ -1,76 +1,59 @@
-import { Sequelize, DataTypes } from 'sequelize';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import mongoose from 'mongoose';
+import dotenv from 'dotenv';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config();
 
-const sequelize = new Sequelize({
-  dialect: 'sqlite',
-  storage: path.join(__dirname, '../database.sqlite'),
-  logging: false
+const MONGODB_URI = process.env.MONGODB_URI;
+
+const userSchema = new mongoose.Schema({
+  username: { type: String, unique: true, required: true },
+  email: { type: String, unique: true, required: true },
+  password: { type: String, required: true },
+  name: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now }
 });
 
-// User Model
-export const User = sequelize.define('User', {
-  id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-  username: { type: DataTypes.STRING, unique: true, allowNull: false },
-  email: { type: DataTypes.STRING, unique: true, allowNull: false },
-  password: { type: DataTypes.STRING, allowNull: false },
-  name: { type: DataTypes.STRING, allowNull: false }
+const projectSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  description: { type: String },
+  status: { type: String, default: 'active' },
+  ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  createdAt: { type: Date, default: Date.now }
 });
 
-// Project Model
-export const Project = sequelize.define('Project', {
-  id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-  name: { type: DataTypes.STRING, allowNull: false },
-  description: { type: DataTypes.TEXT },
-  status: { type: DataTypes.STRING, defaultValue: 'active' }
+const taskSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  description: { type: String },
+  priority: { type: String, default: 'medium' },
+  status: { type: String, default: 'todo' },
+  category: { type: String, default: 'General' },
+  dueDate: { type: String },
+  projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  createdAt: { type: Date, default: Date.now }
 });
 
-// Task Model
-export const Task = sequelize.define('Task', {
-  id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-  title: { type: DataTypes.STRING, allowNull: false },
-  description: { type: DataTypes.TEXT },
-  priority: { type: DataTypes.STRING, defaultValue: 'medium' },
-  status: { type: DataTypes.STRING, defaultValue: 'todo' },
-  category: { type: DataTypes.STRING, defaultValue: 'General' },
-  dueDate: { type: DataTypes.DATEONLY }
+const invitationSchema = new mongoose.Schema({
+  senderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  receiverId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
+  status: { type: String, default: 'pending' }, // pending, accepted, declined
+  createdAt: { type: Date, default: Date.now }
 });
 
-// Invitation Model
-export const Invitation = sequelize.define('Invitation', {
-  id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-  status: { type: DataTypes.STRING, defaultValue: 'pending' } // pending, accepted, declined
-});
+export const User = mongoose.model('User', userSchema);
+export const Project = mongoose.model('Project', projectSchema);
+export const Task = mongoose.model('Task', taskSchema);
+export const Invitation = mongoose.model('Invitation', invitationSchema);
 
-// Relationships
-User.hasMany(Project, { foreignKey: 'ownerId' });
-Project.belongsTo(User, { as: 'owner', foreignKey: 'ownerId' });
-
-Project.hasMany(Task, { foreignKey: 'projectId' });
-Task.belongsTo(Project, { foreignKey: 'projectId' });
-
-User.hasMany(Task, { foreignKey: 'userId' });
-Task.belongsTo(User, { foreignKey: 'userId' });
-
-// Invitation Relationships
-User.hasMany(Invitation, { as: 'SentInvitations', foreignKey: 'senderId' });
-User.hasMany(Invitation, { as: 'ReceivedInvitations', foreignKey: 'receiverId' });
-Project.hasMany(Invitation, { foreignKey: 'projectId' });
-Invitation.belongsTo(User, { as: 'sender', foreignKey: 'senderId' });
-Invitation.belongsTo(User, { as: 'receiver', foreignKey: 'receiverId' });
-Invitation.belongsTo(Project, { foreignKey: 'projectId' });
-
-// Initialize Database
 export const initDB = async () => {
   try {
-    await sequelize.authenticate();
-    await sequelize.sync({ alter: true });
-    console.log('✅ SQL Database (SQLite) synchronized successfully.');
+    await mongoose.connect(MONGODB_URI);
+    console.log('✅ MongoDB Connected Successfully');
   } catch (error) {
-    console.error('❌ SQL Database connection error:', error);
+    console.error('❌ MongoDB Connection Error:', error.message);
+    process.exit(1);
   }
 };
 
-export default sequelize;
+export default mongoose.connection;

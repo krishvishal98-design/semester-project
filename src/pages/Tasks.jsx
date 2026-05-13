@@ -16,9 +16,9 @@ import {
   Edit2
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import CelebrationOverlay from '../components/CelebrationOverlay'
 import AddTaskModal from '../components/AddTaskModal'
 import toast from 'react-hot-toast'
-import confetti from 'canvas-confetti'
 
 const Tasks = () => {
   const { tasks, updateTask, deleteTask } = useApp();
@@ -31,6 +31,7 @@ const Tasks = () => {
   const [sortBy, setSortBy] = useState('newest'); // 'newest', 'oldest', 'date'
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [isCelebrationVisible, setIsCelebrationVisible] = useState(false);
 
   const filteredTasks = tasks
     .filter(task => {
@@ -50,25 +51,10 @@ const Tasks = () => {
     const newStatus = task.status === 'done' ? 'todo' : 'done';
     
     if (newStatus === 'done') {
-      const duration = 3 * 1000;
-      const animationEnd = Date.now() + duration;
-      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 1000 };
-
-      const randomInRange = (min, max) => Math.random() * (max - min) + min;
-
-      const interval = setInterval(function() {
-        const timeLeft = animationEnd - Date.now();
-
-        if (timeLeft <= 0) {
-          return clearInterval(interval);
-        }
-
-        const particleCount = 50 * (timeLeft / duration);
-        // since particles fall down, start a bit higher than random
-        confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
-        confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
-      }, 250);
-
+      setIsCelebrationVisible(true);
+      // Give the animation a tiny head start to prevent layout blink
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
       toast.success('Outstanding Achievement! 🚀', {
         icon: '🏆',
         style: {
@@ -395,6 +381,11 @@ const Tasks = () => {
         isOpen={isAddModalOpen} 
         onClose={() => { setIsAddModalOpen(false); setSelectedTask(null); }} 
         taskToEdit={selectedTask}
+      />
+
+      <CelebrationOverlay 
+        isVisible={isCelebrationVisible} 
+        onComplete={() => setIsCelebrationVisible(false)} 
       />
     </motion.div>
   )
