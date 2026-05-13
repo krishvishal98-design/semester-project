@@ -1,0 +1,67 @@
+.team-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.member-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+}
+
+.member-info {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: 1;
+}
+
+.member-avatar {
+  width: 48px;
+  height: 48px;
+  background: var(--accent-gray);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.member-details h3 { font-size: 16px; }
+.member-details p { font-size: 13px; color: var(--text-muted); }
+
+.member-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  flex: 1;
+  justify-content: center;
+}
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-dot.active { background: #fff; }
+.status-dot.in-meeting { background: #666; }
+.status-dot.offline { border: 1px solid #333; }
+
+.member-actions {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .member-card { flex-direction: column; gap: 20px; align-items: flex-start; }
+  .member-status, .member-actions { justify-content: flex-start; width: 100%; }
+}

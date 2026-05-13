@@ -1,0 +1,25 @@
+.settings-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Custom switch for toggles */
+input:checked ~ .dot {
+  transform: translateX(100%);
+  background-color: #3b82f6;
+}
+
+/* Accent color selection active state */
+.accent-color-btn.active {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.2);
+}
+
+/* Billing card hover effect */
+.billing-card-gradient {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
+
+@media (max-width: 768px) {
+  .settings-grid { grid-template-columns: 1fr; }
+}
